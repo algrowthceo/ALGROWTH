@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALGROWTH</title>
+<link rel="icon" type="image/png" href="faa_round.png">
+<!-- Google Identity Services -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<!-- EmailJS (sends form data to your Gmail inbox) -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=Outfit:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#030305;
+  --surface:rgba(255,255,255,0.04);
+  --border:rgba(255,255,255,0.08);
+  --text:#f5f5f7;
+  --muted:#6e6e73;
+  --accent:#0a84ff;
+  --accent2:#5e5ce6;
+  --green:#30d158;
+  --ff-display:'Syne',sans-serif;
+  --ff-head:'Outfit',sans-serif;
+  --ff-body:'Inter',sans-serif;
+}
+html{scroll-behavior:auto;background:var(--bg)}
+body{
+  font-family:var(--ff-body);
+  color:var(--text);
+  background:var(--bg);
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:900;
+  height:64px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 6%;
+  background:rgba(3,3,5,.7);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.brand{
+  font-family:var(--ff-head);font-weight:800;font-size:1.35rem;
+  letter-spacing:3px;
+  background:linear-gradient(90deg,#fff 0%,#a0a0ab 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.nav-links{display:flex;align-items:center;gap:8px}
+
+/* Plain nav links */
+.nav-links a.nav-link{
+  color:var(--muted);text-decoration:none;
+  font-family:var(--ff-head);font-size:.85rem;font-weight:500;
+  letter-spacing:.4px;
+  padding:8px 16px;border-radius:100px;
+  position:relative;
+  transition:color .3s,background .35s;
+}
+.nav-links a.nav-link::after{
+  content:'';
+  position:absolute;bottom:4px;left:16px;right:16px;height:1px;
+  background:var(--accent);
+  transform:scaleX(0);transform-origin:right;
+  transition:transform .35s cubic-bezier(.16,1,.3,1);
+}
+.nav-links a.nav-link:hover{color:#fff;background:rgba(255,255,255,.06)}
+.nav-links a.nav-link:hover::after{transform:scaleX(1);transform-origin:left}
+
+/* CTA nav button */
+.nav-links a.nav-cta{
+  text-decoration:none;
+  font-family:var(--ff-display);font-size:.82rem;font-weight:700;
+  letter-spacing:.5px;text-transform:uppercase;
+  color:#fff;
+  padding:9px 22px;
+  border-radius:100px;
+  border:1px solid rgba(255,255,255,.18);
+  background:rgba(10,132,255,.12);
+  position:relative;overflow:hidden;
+  transition:border-color .4s,box-shadow .4s,background .4s,transform .3s;
+}
+.nav-links a.nav-cta::before{
+  content:'';
+  position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent);
+  transform:translateX(-100%);
+  transition:transform .55s cubic-bezier(.16,1,.3,1);
+}
+.nav-links a.nav-cta:hover{
+  background:rgba(10,132,255,.28);
+  border-color:rgba(10,132,255,.7);
+  box-shadow:0 0 20px rgba(10,132,255,.35),0 4px 16px rgba(10,132,255,.2);
+  transform:translateY(-1px);
+}
+.nav-links a.nav-cta:hover::before{transform:translateX(100%)}
+.nav-links a.nav-cta:active{transform:translateY(0)}
+
+/* ── SCROLL SCENE ── */
+.scene{
+  position:relative;
+  /* height set by JS */
+}
+.scene-sticky{
+  position:sticky;top:0;
+  width:100vw;height:100vh;
+  overflow:hidden;
+}
+.scene-canvas{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  object-fit:cover;
+}
+/* glass overlay for text readability */
+.scene-glass{
+  position:absolute;inset:0;
+  background:linear-gradient(to bottom,
+    rgba(3,3,5,.55) 0%,
+    rgba(3,3,5,.15) 40%,
+    rgba(3,3,5,.15) 60%,
+    rgba(3,3,5,.65) 100%);
+  pointer-events:none;
+}
+
+/* ── OVERLAY ITEMS ── */
+.overlay-item{
+  position:absolute;
+  left:0;right:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:0 6%;
+  opacity:0;
+  pointer-events:none;
+  top:50%;transform:translateY(-50%);
+  transition:none;/* driven by JS */
+}
+
+/* Numbered counter inside overlay */
+.overlay-item .ov-counter{
+  font-family:var(--ff-display);
+  font-size:clamp(6rem,16vw,14rem);
+  font-weight:900;
+  line-height:1;
+  letter-spacing:-4px;
+  color:rgba(255,255,255,0.04);
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+  user-select:none;
+  z-index:0;
+}
+
+.overlay-item .ov-inner{
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;align-items:center;
+}
+
+.overlay-item h2{
+  font-family:var(--ff-display);
+  font-size:clamp(3.5rem,9vw,8rem);
+  font-weight:900;
+  line-height:1.0;
+  letter-spacing:-3px;
+  background:linear-gradient(140deg,#ffffff 0%,#d0d0f0 50%,#9090ff 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  margin-bottom:22px;
+  text-shadow:none;
+}
+.overlay-item p{
+  font-family:var(--ff-head);
+  font-size:clamp(1.1rem,2.5vw,1.55rem);
+  color:#c0c0cc;
+  max-width:640px;
+  line-height:1.8;
+  font-weight:400;
+}
+.overlay-item.team-card{
+  align-items:flex-start;
+  text-align:left;
+  padding-left:10%;
+}
+.overlay-item.team-card.right{
+  align-items:flex-end;
+  text-align:right;
+  padding-left:0;padding-right:10%;
+}
+.overlay-item .role-tag{
+  display:inline-block;
+  font-size:.8rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;
+  color:var(--accent);margin-bottom:12px;
+}
+.overlay-item h3{
+  font-family:var(--ff-display);
+  font-size:clamp(2.8rem,6.5vw,6rem);
+  font-weight:900;
+  letter-spacing:-2px;
+  background:linear-gradient(140deg,#fff 10%,#e0e0ff 55%,#9a9aff 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  margin-bottom:14px;
+
+}
+.overlay-item .tech-list{
+  display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;
+}
+.overlay-item.team-card.right .tech-list{justify-content:flex-end}
+.tech-tag{
+  font-size:.8rem;padding:5px 14px;
+  border:1px solid var(--border);border-radius:100px;
+  color:var(--muted);background:rgba(255,255,255,.04);
+}
+
+/* ── BOOKING SECTION ── */
+.booking-section{
+  background:var(--bg);
+  padding:120px 6% 100px;
+  display:flex;flex-direction:column;align-items:center;gap:60px;
+  border-top:1px solid var(--border);
+  position:relative;z-index:10;
+}
+.section-eyebrow{
+  font-size:.78rem;font-weight:700;letter-spacing:4px;text-transform:uppercase;
+  color:var(--accent);margin-bottom:18px;
+}
+.section-title{
+  font-family:var(--ff-display);
+  font-size:clamp(2.8rem,6vw,5.5rem);
+  font-weight:900;
+  letter-spacing:-1.5px;
+  background:linear-gradient(160deg,#fff 10%,#c8c8e0 60%,#8080ff 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  text-align:center;margin-bottom:20px;
+}
+.section-sub{color:var(--muted);font-size:1.05rem;text-align:center;max-width:500px}
+.booking-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:22px;width:100%;max-width:980px;
+}
+/* ── PREMIUM BOOK BUTTONS ── */
+.book-btn{
+  position:relative;overflow:hidden;
+  background:rgba(255,255,255,0.035);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:24px;
+  padding:38px 30px;
+  cursor:pointer;
+  text-align:left;
+  color:var(--text);
+  font-family:var(--ff-head);
+  /* magnetic/lift base */
+  transition:
+    border-color .45s cubic-bezier(.16,1,.3,1),
+    box-shadow .45s cubic-bezier(.16,1,.3,1),
+    transform .4s cubic-bezier(.16,1,.3,1),
+    background .45s;
+  will-change:transform;
+}
+/* shimmer sweep */
+.book-btn::before{
+  content:'';
+  position:absolute;
+  top:0;left:-120%;
+  width:80%;height:100%;
+  background:linear-gradient(105deg,
+    transparent 0%,
+    rgba(255,255,255,.08) 50%,
+    transparent 100%);
+  transform:skewX(-20deg);
+  transition:left .65s cubic-bezier(.16,1,.3,1);
+  pointer-events:none;
+}
+/* glow border ring */
+.book-btn::after{
+  content:'';
+  position:absolute;inset:-1px;
+  border-radius:25px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2),#ff6b6b);
+  z-index:-1;
+  opacity:0;
+  transition:opacity .45s;
+}
+.book-btn:hover{
+  border-color:transparent;
+  background:rgba(255,255,255,.06);
+  box-shadow:0 20px 60px rgba(10,132,255,.18),0 8px 24px rgba(0,0,0,.4);
+  transform:translateY(-6px) scale(1.02);
+}
+.book-btn:hover::before{left:130%}
+.book-btn:hover::after{opacity:1}
+.book-btn:active{transform:translateY(-2px) scale(1.005);transition-duration:.1s}
+/* ripple */
+.book-btn .ripple{
+  position:absolute;
+  border-radius:50%;
+  background:rgba(255,255,255,.18);
+  transform:scale(0);
+  animation:rippleAnim .6s linear;
+  pointer-events:none;
+}
+@keyframes rippleAnim{
+  to{transform:scale(4);opacity:0}
+}
+.book-btn .btn-icon{
+  width:50px;height:50px;border-radius:14px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:22px;
+  transition:transform .4s cubic-bezier(.34,1.56,.64,1),box-shadow .4s;
+}
+.book-btn:hover .btn-icon{
+  transform:rotate(-8deg) scale(1.15);
+  box-shadow:0 8px 24px rgba(10,132,255,.35);
+}
+.book-btn .btn-icon svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.book-btn h4{
+  font-family:var(--ff-display);
+  font-size:1.25rem;font-weight:800;
+  margin-bottom:8px;letter-spacing:-.3px;
+}
+.book-btn p{font-size:.88rem;color:var(--muted);line-height:1.5}
+
+/* ── MODAL FULLSCREEN SIGN-IN ── */
+.modal-bg{
+  position:fixed;inset:0;z-index:1000;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;
+  transition:opacity .5s cubic-bezier(.16,1,.3,1);
+  padding:20px;
+  /* premium dark radial background */
+  background:radial-gradient(ellipse at 50% 40%,rgba(10,132,255,.12) 0%,rgba(5,5,20,.97) 60%,rgba(0,0,0,.99) 100%);
+}
+.modal-bg.open{opacity:1;pointer-events:auto}
+
+/* Floating orbs behind sign-in card */
+.modal-bg::before,
+.modal-bg::after{
+  content:'';
+  position:absolute;
+  border-radius:50%;
+  filter:blur(80px);
+  pointer-events:none;
+}
+.modal-bg::before{
+  width:500px;height:500px;
+  background:rgba(10,132,255,.15);
+  top:-100px;left:-100px;
+  animation:orbFloat 8s ease-in-out infinite;
+}
+.modal-bg::after{
+  width:400px;height:400px;
+  background:rgba(94,92,230,.12);
+  bottom:-80px;right:-80px;
+  animation:orbFloat 10s ease-in-out infinite reverse;
+}
+@keyframes orbFloat{
+  0%,100%{transform:translate(0,0)}
+  50%{transform:translate(30px,20px)}
+}
+
+.modal{
+  background:rgba(15,15,20,.92);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:32px;
+  width:100%;max-width:500px;
+  padding:0;position:relative;
+  transform:scale(.92) translateY(30px);
+  transition:transform .6s cubic-bezier(.16,1,.3,1);
+  max-height:95vh;overflow-y:auto;
+  box-shadow:0 40px 120px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.05);
+  backdrop-filter:blur(40px);
+}
+.modal-bg.open .modal{transform:scale(1) translateY(0)}
+
+.modal-close{
+  position:absolute;top:20px;right:20px;z-index:10;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+  border-radius:50%;width:36px;height:36px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--muted);font-size:1.2rem;
+  transition:color .3s,background .3s,border-color .3s;
+}
+.modal-close:hover{color:#fff;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2)}
+
+/* --- AUTH PANEL --- */
+.auth-panel{
+  text-align:center;
+  padding:50px 44px 44px;
+}
+.auth-top-brand{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  margin-bottom:32px;
+}
+.auth-top-brand .a-logo{
+  width:36px;height:36px;border-radius:9px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+}
+.auth-top-brand .a-logo svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.5}
+.auth-top-brand .a-name{font-family:var(--ff-display);font-weight:800;font-size:1.1rem;letter-spacing:2px}
+
+.auth-panel h2{
+  font-family:var(--ff-display);
+  font-size:2rem;font-weight:900;letter-spacing:-.5px;
+  color:#fff;margin-bottom:10px;
+}
+.auth-panel .auth-sub{color:#7070a0;margin-bottom:36px;font-size:.95rem;line-height:1.6}
+
+/* Google button */
+.google-btn{
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  width:100%;padding:17px 20px;
+  background:#fff;color:#3c4043;
+  border:none;border-radius:14px;
+  font-size:1rem;font-weight:600;
+  font-family:var(--ff-body);cursor:pointer;
+  transition:box-shadow .35s,transform .25s,background .25s;
+  letter-spacing:.1px;
+}
+.google-btn:hover{
+  background:#f8f8f8;
+  box-shadow:0 8px 32px rgba(0,0,0,.35),0 2px 8px rgba(66,133,244,.2);
+  transform:translateY(-2px);
+}
+.google-btn:active{transform:translateY(0)}
+.google-btn svg{width:22px;height:22px;flex-shrink:0}
+
+/* Divider */
+.divider{
+  display:flex;align-items:center;gap:14px;
+  color:#404060;font-size:.82rem;margin:24px 0;
+}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.06)}
+
+/* Trust badges */
+.auth-trust{
+  display:flex;align-items:center;justify-content:center;gap:20px;
+  margin-top:28px;
+  flex-wrap:wrap;
+}
+.trust-badge{
+  display:flex;align-items:center;gap:6px;
+  font-size:.76rem;color:#5050a0;
+}
+.trust-badge svg{width:14px;height:14px;stroke:#3a3a8a;fill:none;stroke-width:2}
+
+.email-note{color:#404065;font-size:.78rem;margin-top:20px;line-height:1.6}
+
+
+/* Dashboard */
+.dash-panel{display:none;padding:44px;}
+.dash-panel.active{display:block;animation:fadeUp .5s both}
+.dash-head{margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,.06)}
+.dash-head .greeting{color:var(--muted);font-size:.85rem;margin-bottom:4px}
+.dash-head h2{font-family:var(--ff-display);font-size:1.7rem;font-weight:800;letter-spacing:-.3px}
+.project-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:.78rem;font-weight:600;
+  padding:5px 14px;border-radius:100px;
+  background:rgba(10,132,255,.12);color:var(--accent);
+  border:1px solid rgba(10,132,255,.25);
+  margin-top:8px;
+}
+.form-field{margin-bottom:18px;padding:0 44px}
+.form-field:first-child{padding-top:0}
+.form-field label{display:block;font-size:.82rem;font-weight:500;color:#d0d0d8;margin-bottom:7px}
+.form-field input,.form-field select,.form-field textarea{
+  width:100%;
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:14px 16px;
+  color:var(--text);
+  font-family:var(--ff-body);
+  font-size:.95rem;
+  transition:border-color .3s,background .3s;
+}
+.form-field textarea{min-height:110px;resize:vertical}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{
+  outline:none;
+  border-color:var(--accent);
+  background:rgba(10,132,255,.05);
+}
+.form-field select option{background:#1a1a1e;color:#fff}
+.upload-zone{
+  border:1px dashed rgba(255,255,255,.1);border-radius:12px;
+  padding:22px;text-align:center;cursor:pointer;
+  transition:all .3s;
+}
+.upload-zone:hover{border-color:var(--accent);background:rgba(10,132,255,.04)}
+.upload-zone svg{width:28px;height:28px;stroke:var(--muted);display:block;margin:0 auto 10px}
+.upload-zone p{font-size:.85rem;color:var(--muted)}
+.upload-zone span{color:var(--accent)}
+.upload-zone .file-name{font-size:.8rem;color:var(--green);margin-top:6px}
+.send-btn{
+  width:calc(100% - 88px);margin:14px 44px 44px;
+  display:block;
+  padding:17px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;
+  border:none;border-radius:14px;
+  font-family:var(--ff-display);font-size:1rem;font-weight:800;
+  cursor:pointer;
+  letter-spacing:.3px;
+  transition:opacity .3s,transform .2s,box-shadow .3s;
+  box-shadow:0 8px 30px rgba(10,132,255,.3);
+}
+.send-btn:hover{opacity:.9;transform:translateY(-2px);box-shadow:0 12px 40px rgba(10,132,255,.45)}
+.send-btn:active{transform:translateY(0)}
+.send-btn.sending{opacity:.6;pointer-events:none}
+
+.success-panel{display:none;text-align:center;padding:50px 44px}
+.success-panel.active{display:block;animation:fadeUp .5s both}
+.success-icon{
+  width:70px;height:70px;border-radius:50%;
+  background:rgba(48,209,88,.12);border:1px solid rgba(48,209,88,.3);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 22px;
+}
+.success-icon svg{width:32px;height:32px;stroke:var(--green);stroke-width:2.5;fill:none}
+.success-panel h3{font-family:var(--ff-head);font-size:1.5rem;margin-bottom:8px}
+.success-panel p{color:var(--muted);font-size:.9rem}
+
+/* ── FOOTER ── */
+footer{
+  background:#000;
+  border-top:1px solid var(--border);
+  padding:80px 6% 50px;
+  position:relative;z-index:10;
+}
+.footer-top{
+  display:flex;align-items:flex-start;justify-content:space-between;
+  flex-wrap:wrap;gap:40px;margin-bottom:60px;
+}
+.footer-brand{font-family:var(--ff-head);font-size:1.4rem;font-weight:800;letter-spacing:3px;margin-bottom:10px}
+.footer-tagline{color:var(--muted);font-size:.9rem;max-width:240px;line-height:1.6}
+.footer-col h5{font-size:.75rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:20px}
+.partners-list{display:flex;flex-direction:column;gap:14px}
+.partner-link{
+  display:flex;align-items:center;gap:10px;
+  text-decoration:none;color:var(--muted);
+  font-size:.9rem;transition:color .3s;
+}
+.partner-link:hover{color:#fff}
+.ig-icon{
+  width:34px;height:34px;flex-shrink:0;
+  border-radius:50%;
+  background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);
+  display:flex;align-items:center;justify-content:center;
+}
+.ig-icon svg{width:18px;height:18px;fill:#fff}
+.footer-bottom{
+  display:flex;align-items:center;justify-content:space-between;
+  border-top:1px solid var(--border);padding-top:30px;
+  flex-wrap:wrap;gap:12px;
+}
+.footer-bottom p{font-size:.82rem;color:var(--muted)}
+
+/* ── KEYFRAMES ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideInLeft{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideInRight{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+@keyframes countUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── SCROLL PROGRESS INDICATOR ── */
+.scroll-progress-bar{
+  position:fixed;top:64px;left:0;right:0;height:2px;
+  background:rgba(255,255,255,.05);
+  z-index:800;
+  pointer-events:none;
+}
+.scroll-progress-fill{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  transition:width .08s linear;
+}
+
+/* ── SCENE COUNTER BADGE ── */
+.scene-counter{
+  position:absolute;
+  bottom:40px;right:5%;
+  display:flex;align-items:center;gap:14px;
+  z-index:50;pointer-events:none;
+}
+.scene-counter .sc-cur{
+  font-family:var(--ff-display);
+  font-size:3.5rem;font-weight:900;
+  line-height:1;
+  background:linear-gradient(140deg,#fff,#9090ff);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.scene-counter .sc-sep{
+  width:40px;height:1px;
+  background:rgba(255,255,255,.2);
+}
+.scene-counter .sc-tot{
+  font-family:var(--ff-display);
+  font-size:1.1rem;font-weight:700;
+  color:rgba(255,255,255,.3);
+}
+
+/* ── WHITE SECTIONS ── */
+.light-section{
+  background:#ffffff;
+  position:relative;z-index:10;
+  color:#0a0a0f;
+}
+/* Services light strip */
+.services-light{
+  padding:110px 6% 100px;
+  border-top:1px solid #e5e5ea;
+}
+.services-light .light-eyebrow{
+  font-size:.76rem;font-weight:700;letter-spacing:4px;text-transform:uppercase;
+  color:#0a84ff;margin-bottom:18px;
+}
+.services-light .light-heading{
+  font-family:var(--ff-display);
+  font-size:clamp(2.6rem,5.5vw,5rem);
+  font-weight:900;
+  letter-spacing:-1.5px;
+  line-height:1.05;
+  color:#0a0a14;
+  max-width:700px;
+  margin-bottom:70px;
+}
+.services-light .light-heading span{
+  background:linear-gradient(135deg,#0a84ff,#5e5ce6);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.svc-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:2px;
+  background:#e5e5ea;
+  border:1px solid #e5e5ea;
+  border-radius:20px;
+  overflow:hidden;
+}
+.svc-item{
+  background:#fff;
+  padding:44px 36px;
+  position:relative;
+  transition:background .35s;
+  opacity:0;
+  transform:translateY(30px);
+  transition:opacity .6s cubic-bezier(.16,1,.3,1),transform .6s cubic-bezier(.16,1,.3,1),background .3s;
+}
+.svc-item.reveal-in{opacity:1;transform:translateY(0)}
+.svc-item:hover{background:#f7f7fa}
+.svc-num{
+  font-family:var(--ff-display);
+  font-size:3rem;font-weight:900;
+  color:#ebebf0;
+  line-height:1;
+  margin-bottom:16px;
+}
+.svc-name{
+  font-family:var(--ff-display);
+  font-size:1.4rem;font-weight:800;
+  color:#0a0a14;
+  margin-bottom:10px;
+  letter-spacing:-.3px;
+}
+.svc-desc{font-size:.95rem;color:#5a5a6e;line-height:1.65}
+.svc-arrow{
+  position:absolute;top:36px;right:36px;
+  width:36px;height:36px;
+  border-radius:50%;
+  background:#f0f0f5;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .3s,transform .3s;
+}
+.svc-item:hover .svc-arrow{background:#0a84ff;transform:translate(2px,-2px)}
+.svc-item:hover .svc-arrow svg{stroke:#fff}
+.svc-arrow svg{width:16px;height:16px;fill:none;stroke:#888;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
+
+/* Stats strip */
+.stats-strip{
+  background:linear-gradient(135deg,#0a0a14 0%,#12123a 100%);
+  padding:90px 6%;
+  display:flex;flex-wrap:wrap;gap:0;
+  justify-content:center;
+}
+.stat-block{
+  flex:1;min-width:200px;
+  text-align:center;
+  padding:40px 30px;
+  border-right:1px solid rgba(255,255,255,.07);
+  opacity:0;transform:translateY(20px);
+  transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .7s;
+}
+.stat-block:last-child{border-right:none}
+.stat-block.reveal-in{opacity:1;transform:translateY(0)}
+.stat-num{
+  font-family:var(--ff-display);
+  font-size:clamp(2.8rem,5vw,4.5rem);
+  font-weight:900;
+  background:linear-gradient(135deg,#fff,#8080ff);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  line-height:1;
+  margin-bottom:10px;
+}
+.stat-label{font-size:.9rem;color:#7070a0;font-weight:500;letter-spacing:.5px}
+
+/* Why us strip */
+.why-strip{
+  background:#f8f8fb;
+  padding:100px 6%;
+  border-bottom:1px solid #e5e5ea;
+}
+.why-strip .light-eyebrow{font-size:.76rem;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:#5e5ce6;margin-bottom:18px}
+.why-strip .light-heading{
+  font-family:var(--ff-display);
+  font-size:clamp(2.4rem,5vw,4.5rem);
+  font-weight:900;
+  letter-spacing:-1.5px;
+  color:#0a0a14;
+  margin-bottom:60px;
+  max-width:620px;
+}
+.why-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:28px;
+}
+.why-card{
+  background:#fff;
+  border:1px solid #e5e5ea;
+  border-radius:20px;
+  padding:36px;
+  opacity:0;transform:translateX(-30px);
+  transition:opacity .6s,transform .6s;
+}
+.why-card.right-reveal{transform:translateX(30px)}
+.why-card.reveal-in{opacity:1;transform:translateX(0)}
+.why-card:hover{box-shadow:0 12px 40px rgba(10,132,255,.08);border-color:#c7c7e0}
+.why-icon{
+  width:50px;height:50px;border-radius:14px;
+  background:linear-gradient(135deg,#0a84ff,#5e5ce6);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:20px;
+}
+.why-icon svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.why-title{
+  font-family:var(--ff-display);
+  font-size:1.3rem;font-weight:800;
+  color:#0a0a14;
+  margin-bottom:10px;
+  letter-spacing:-.2px;
+}
+.why-desc{font-size:.92rem;color:#5a5a6e;line-height:1.65}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .svc-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:768px){
+  nav{padding:0 5%}
+  .nav-links{display:none}
+  .booking-grid{grid-template-columns:1fr}
+  .footer-top{flex-direction:column}
+  .overlay-item.team-card{padding-left:6%}
+  .overlay-item.team-card.right{padding-right:6%;padding-left:0}
+  .footer-bottom{flex-direction:column;text-align:center}
+  .svc-grid{grid-template-columns:1fr}
+  .stat-block{border-right:none;border-bottom:1px solid rgba(255,255,255,.07)}
+  .stat-block:last-child{border-bottom:none}
+}
+</style>
+</head>
+<body>
+
+<!-- SCROLL PROGRESS BAR -->
+<div class="scroll-progress-bar"><div class="scroll-progress-fill" id="spFill"></div></div>
+
+<!-- NAV -->
+<nav>
+  <div class="brand">ALGROWTH</div>
+  <div class="nav-links">
+    <a href="#services-anchor" class="nav-link">Services</a>
+    <a href="#team-anchor" class="nav-link">Team</a>
+    <a href="#booking-anchor" class="nav-cta">Start Project</a>
+  </div>
+</nav>
+
+<!-- SCENE 1 — bros frames -->
+<div class="scene" id="scene1">
+  <div class="scene-sticky" id="sticky1">
+    <canvas class="scene-canvas" id="canvas1"></canvas>
+    <div class="scene-glass"></div>
+
+    <!-- Hero intro -->
+    <div class="overlay-item" id="ov-hero">
+      <h2>Building the Next Web.</h2>
+      <p>We craft high-performance digital products for ambitious brands, startups, and enterprises worldwide.</p>
+    </div>
+
+    <!-- Services 1-3 -->
+    <div class="overlay-item" id="ov-s1">
+      <h2>Website Development</h2>
+      <p>Blazing-fast, conversion-optimised websites engineered for the modern web — pixel-perfect on every device.</p>
+    </div>
+    <div class="overlay-item" id="ov-s2">
+      <h2>E-commerce Development</h2>
+      <p>Scalable storefronts and checkout experiences that turn visitors into loyal customers at scale.</p>
+    </div>
+    <div class="overlay-item" id="ov-s3">
+      <h2>Custom Web Applications</h2>
+      <p>Complex SaaS platforms, dashboards, and portals built with precision engineering and intuitive UX.</p>
+    </div>
+    <!-- Services 4-6 -->
+    <div class="overlay-item" id="ov-s4">
+      <h2>UI/UX Design</h2>
+      <p>Meticulously crafted interfaces and user journeys that delight, engage, and convert at every touchpoint.</p>
+    </div>
+    <div class="overlay-item" id="ov-s5">
+      <h2>Website Maintenance</h2>
+      <p>Continuous optimisation, security patches, and performance enhancements — so your product stays bleeding-edge.</p>
+    </div>
+    <div class="overlay-item" id="ov-s6">
+      <h2>Deployment & Hosting</h2>
+      <p>Robust cloud infrastructure with global CDN, zero-downtime deploys, and enterprise-grade reliability.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SERVICES ANCHOR (invisible) -->
+<div id="services-anchor" style="height:0;position:relative;z-index:1"></div>
+
+<!-- SCENE 2 — bro2 frames -->
+<div class="scene" id="scene2">
+  <div class="scene-sticky" id="sticky2">
+    <canvas class="scene-canvas" id="canvas2"></canvas>
+    <div class="scene-glass"></div>
+
+    <!-- Team intro -->
+    <div class="overlay-item" id="ov-t0">
+      <h2>The Team Behind the Product.</h2>
+      <p>A tight-knit squad of specialists obsessed with craft, speed, and shipping things that matter.</p>
+    </div>
+
+    <!-- Team roles -->
+    <div class="overlay-item team-card" id="ov-t1">
+      <span class="role-tag">01 — Frontend</span>
+      <h3>Frontend Developer</h3>
+      <p>Turning designs into immersive, buttery-smooth interfaces.</p>
+      <div class="tech-list">
+        <span class="tech-tag">React</span>
+        <span class="tech-tag">Next.js</span>
+        <span class="tech-tag">TypeScript</span>
+        <span class="tech-tag">Framer Motion</span>
+      </div>
+    </div>
+    <div class="overlay-item team-card right" id="ov-t2">
+      <span class="role-tag">02 — Backend</span>
+      <h3>Backend Developer</h3>
+      <p>Architecting APIs, auth systems, and business logic that scales.</p>
+      <div class="tech-list" style="justify-content:flex-end">
+        <span class="tech-tag">Node.js</span>
+        <span class="tech-tag">REST / GraphQL</span>
+        <span class="tech-tag">JWT / OAuth</span>
+      </div>
+    </div>
+    <div class="overlay-item team-card" id="ov-t3">
+      <span class="role-tag">03 — DevOps & Data</span>
+      <h3>DevOps & Database Engineer</h3>
+      <p>Infrastructure, CI/CD, and data architecture built for the long run.</p>
+      <div class="tech-list">
+        <span class="tech-tag">MongoDB</span>
+        <span class="tech-tag">PostgreSQL</span>
+        <span class="tech-tag">AWS / Vercel</span>
+        <span class="tech-tag">Docker</span>
+      </div>
+    </div>
+    <div class="overlay-item team-card right" id="ov-t4">
+      <span class="role-tag">04 — QA & PM</span>
+      <h3>QA & Project Manager</h3>
+      <p>Ensuring every release ships tested, tracked, and on time.</p>
+      <div class="tech-list" style="justify-content:flex-end">
+        <span class="tech-tag">Playwright</span>
+        <span class="tech-tag">Git</span>
+        <span class="tech-tag">Jira / Linear</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TEAM ANCHOR -->
+<div id="team-anchor" style="height:0;position:relative;z-index:1"></div>
+
+<!-- WHITE SECTION 1: SERVICES LIGHT -->
+<section class="light-section services-light" id="services-light">
+  <p class="light-eyebrow">What We Do</p>
+  <h2 class="light-heading">Every service, built to<br><span>exceed expectations.</span></h2>
+  <div class="svc-grid">
+    <div class="svc-item" style="transition-delay:.0s">
+      <div class="svc-num">01</div>
+      <div class="svc-name">Website Development</div>
+      <p class="svc-desc">Blazing-fast, SEO-ready websites crafted for conversion and delight on every device.</p>
+      <div class="svc-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div>
+    </div>
+    <div class="svc-item" style="transition-delay:.08s">
+      <div class="svc-num">02</div>
+      <div class="svc-name">E-commerce</div>
+      <p class="svc-desc">Scalable storefronts, seamless checkout flows, and inventory systems that sell.</p>
+      <div class="svc-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div>
+    </div>
+    <div class="svc-item" style="transition-delay:.16s">
+      <div class="svc-num">03</div>
+      <div class="svc-name">Custom Web Apps</div>
+      <p class="svc-desc">SaaS platforms, dashboards, and portals engineered with precision and intuitive UX.</p>
+      <div class="svc-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div>
+    </div>
+    <div class="svc-item" style="transition-delay:.24s">
+      <div class="svc-num">04</div>
+      <div class="svc-name">UI/UX Design</div>
+      <p class="svc-desc">Research-driven interfaces that guide users effortlessly and convert at every touchpoint.</p>
+      <div class="svc-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div>
+    </div>
+    <div class="svc-item" style="transition-delay:.32s">
+      <div class="svc-num">05</div>
+      <div class="svc-name">Website Maintenance</div>
+      <p class="svc-desc">Ongoing optimisation, security hardening, and updates keeping your product cutting-edge.</p>
+      <div class="svc-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div>
+    </div>
+    <div class="svc-item" style="transition-delay:.40s">
+      <div class="svc-num">06</div>
+      <div class="svc-name">Deployment & Hosting</div>
+      <p class="svc-desc">Global CDN, zero-downtime deploys, and enterprise-grade uptime — handled end-to-end.</p>
+      <div class="svc-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS STRIP -->
+<div class="stats-strip" id="stats-strip">
+  <div class="stat-block" style="transition-delay:.0s">
+    <div class="stat-num">50+</div>
+    <div class="stat-label">Projects Delivered</div>
+  </div>
+  <div class="stat-block" style="transition-delay:.12s">
+    <div class="stat-num">100%</div>
+    <div class="stat-label">Client Satisfaction</div>
+  </div>
+  <div class="stat-block" style="transition-delay:.24s">
+    <div class="stat-num">4</div>
+    <div class="stat-label">Expert Engineers</div>
+  </div>
+  <div class="stat-block" style="transition-delay:.36s">
+    <div class="stat-num">&lt;24h</div>
+    <div class="stat-label">First Response Time</div>
+  </div>
+</div>
+
+<!-- WHY US STRIP -->
+<section class="why-strip light-section" id="why-strip">
+  <p class="light-eyebrow">Why ALGROWTH</p>
+  <h2 class="light-heading">Built different,<br>delivered better.</h2>
+  <div class="why-grid">
+    <div class="why-card">
+      <div class="why-icon"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+      <div class="why-title">Speed by Default</div>
+      <p class="why-desc">Every project ships with performance as a first-class requirement — sub-second loads, always.</p>
+    </div>
+    <div class="why-card right-reveal">
+      <div class="why-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+      <div class="why-title">Security-First</div>
+      <p class="why-desc">Auth, data, and infrastructure hardened before the first line of feature code is written.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      <div class="why-title">On-Time Delivery</div>
+      <p class="why-desc">Agile sprints, real-time tracking, and clear milestones mean your product ships when promised.</p>
+    </div>
+    <div class="why-card right-reveal">
+      <div class="why-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <div class="why-title">Dedicated Team</div>
+      <p class="why-desc">Your project gets a named Frontend, Backend, DevOps, and QA engineer — not a rotating pool.</p>
+    </div>
+  </div>
+</section>
+
+<!-- BOOKING SECTION -->
+<section class="booking-section" id="booking-anchor">
+  <div>
+    <p class="section-eyebrow">Start Building</p>
+    <h2 class="section-title">What are we building?</h2>
+    <p class="section-sub">Select a project type and let's turn your vision into a live product.</p>
+  </div>
+  <div class="booking-grid">
+    <button class="book-btn" onclick="openModal('E-commerce Website')">
+      <div class="btn-icon">
+        <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      </div>
+      <h4>E-commerce Website</h4>
+      <p>Full storefront, cart & checkout</p>
+    </button>
+    <button class="book-btn" onclick="openModal('Business Website')">
+      <div class="btn-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </div>
+      <h4>Business Website</h4>
+      <p>Professional brand presence online</p>
+    </button>
+    <button class="book-btn" onclick="openModal('Basic Portfolio')">
+      <div class="btn-icon">
+        <svg viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+      </div>
+      <h4>Basic Portfolio</h4>
+      <p>Showcase your work beautifully</p>
+    </button>
+    <button class="book-btn" onclick="openModal('Custom Web App')">
+      <div class="btn-icon">
+        <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      </div>
+      <h4>Custom Web App</h4>
+      <p>SaaS, dashboards, portals</p>
+    </button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-top">
+    <div>
+      <div class="footer-brand">ALGROWTH</div>
+      <p class="footer-tagline">Premium web solutions for ambitious teams and fast-moving startups.</p>
+    </div>
+    <div class="footer-col">
+      <h5>Partners & Creators</h5>
+      <div class="partners-list">
+        <a class="partner-link" href="https://instagram.com/_sxyxa_.007" target="_blank" rel="noopener">
+          <span class="ig-icon"><svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg></span>
+          sxyxa.007
+        </a>
+        <a class="partner-link" href="https://instagram.com/___rockieee___" target="_blank" rel="noopener">
+          <span class="ig-icon"><svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg></span>
+          __rockieee__
+        </a>
+        <a class="partner-link" href="https://instagram.com/bxshx._._" target="_blank" rel="noopener">
+          <span class="ig-icon"><svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg></span>
+          bxshx._._
+        </a>
+        <a class="partner-link" href="https://instagram.com/b_a_l_azz__007" target="_blank" rel="noopener">
+          <span class="ig-icon"><svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg></span>
+          b_a_l_azz__007
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 ALGROWTH INC. All rights reserved.</p>
+    <p>Premium Web Solutions</p>
+  </div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModal()">×</button>
+
+    <!-- AUTH PANEL -->
+    <div class="auth-panel" id="authPanel">
+
+      <!-- Brand header -->
+      <div class="auth-top-brand">
+        <div class="a-logo">
+          <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <span class="a-name">ALGROWTH</span>
+      </div>
+
+      <h2>Sign in to continue</h2>
+      <p class="auth-sub">Sign in with your Google account to submit<br>your project details to our team.</p>
+
+      <!-- Real Google Identity Services button (renders here when Client ID is set) -->
+      <div id="gsiButtonContainer" style="display:flex;justify-content:center;margin-bottom:16px"></div>
+
+      <!-- Fallback button (shown until Client ID is configured) -->
+      <button class="google-btn" id="gFallbackBtn" onclick="triggerGoogleSignIn()" style="display:none">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="22" height="22">
+          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <!-- Trust badges -->
+      <div class="auth-trust">
+        <span class="trust-badge">
+          <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Secure
+        </span>
+        <span class="trust-badge">
+          <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Private
+        </span>
+        <span class="trust-badge">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          No spam
+        </span>
+      </div>
+
+      <p class="email-note">By continuing, you agree to ALGROWTH's Terms of Service and Privacy Policy.</p>
+    </div>
+
+    <!-- DASHBOARD PANEL -->
+    <div class="dash-panel" id="dashPanel">
+      <div class="dash-head">
+        <!-- Real user info filled by Google sign-in -->
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+          <img id="gUserAvatar" src="" alt="" style="width:38px;height:38px;border-radius:50%;display:none;object-fit:cover;border:2px solid rgba(255,255,255,0.1)">
+          <div>
+            <div class="greeting" id="gUserGreeting">Signed in</div>
+            <div id="gUserEmail" style="font-size:.78rem;color:#6e6e73;"></div>
+          </div>
+        </div>
+        <h2>Project Submission</h2>
+        <div class="project-badge" id="projectBadge">E-commerce Website</div>
+      </div>
+      <form id="projForm" onsubmit="handleSend(event)">
+        <div class="form-field">
+          <label>Project Description</label>
+          <textarea class="form-control" id="desc" placeholder="Tell us about your vision, goals, target audience, and key features you need..." required></textarea>
+        </div>
+        <div class="form-field">
+          <label>Core Features Needed</label>
+          <input type="text" class="form-control" id="features" placeholder="e.g. Payment gateway, user auth, admin panel…" required>
+        </div>
+        <div class="form-field">
+          <label>Budget Range (USD)</label>
+          <select class="form-control" id="budget" required>
+            <option value="" disabled selected>Select your budget</option>
+            <option>$500 – $1,500</option>
+            <option>$1,500 – $5,000</option>
+            <option>$5,000 – $15,000</option>
+            <option>$15,000+</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Assets / References (optional)</label>
+          <div class="upload-zone" onclick="document.getElementById('fileIn').click()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <p><span>Click to upload</span> or drag and drop</p>
+            <div class="file-name" id="fileName"></div>
+          </div>
+          <input type="file" id="fileIn" style="display:none" onchange="showFile(this)">
+        </div>
+        <button class="send-btn" type="submit" id="sendBtn">Send Project Proposal</button>
+      </form>
+      <div class="success-panel" id="successPanel">
+        <div class="success-icon">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h3>Proposal Sent!</h3>
+        <p>Your project details have been delivered to<br><strong>algrowthalgrowth18@gmail.com</strong><br>We'll be in touch within 24 hours.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── RIPPLE on book buttons ── */
+document.querySelectorAll('.book-btn').forEach(btn=>{
+  btn.addEventListener('click',function(e){
+    const r=document.createElement('span');
+    r.className='ripple';
+    const rect=this.getBoundingClientRect();
+    const size=Math.max(rect.width,rect.height);
+    r.style.cssText=`width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+    this.appendChild(r);
+    setTimeout(()=>r.remove(),700);
+  });
+});
+
+/* ── REVEAL OBSERVERS for white sections ── */
+(function(){
+  const io=new IntersectionObserver((entries)=>{
+    entries.forEach(en=>{
+      if(en.isIntersecting) en.target.classList.add('reveal-in');
+    });
+  },{threshold:0.15});
+  document.querySelectorAll('.svc-item,.stat-block,.why-card').forEach(el=>io.observe(el));
+})();
+
+</script>
+<script>
+/* ========================================================
+   SCROLL-DRIVEN FRAME ANIMATION ENGINE
+   ======================================================== */
+
+(function(){
+
+  /* ---- helpers ---- */
+  function pad(n,len){return String(n).padStart(len,'0')}
+
+  /* ---- Build scene config ---- */
+  const SCENES = [
+    {
+      canvasId:'canvas1',
+      sceneId:'scene1',
+      folder:'bros',
+      frames:88,
+      /* overlay items mapped to fractional scroll progress [startShow, peakShow, startHide, fullHide] */
+      overlays:[
+        {id:'ov-hero', s:0,   sp:0.06, hp:0.13, e:0.18},
+        {id:'ov-s1',   s:0.16, sp:0.22, hp:0.30, e:0.35},
+        {id:'ov-s2',   s:0.33, sp:0.39, hp:0.47, e:0.52},
+        {id:'ov-s3',   s:0.50, sp:0.56, hp:0.63, e:0.68},
+        {id:'ov-s4',   s:0.65, sp:0.70, hp:0.77, e:0.82},
+        {id:'ov-s5',   s:0.80, sp:0.84, hp:0.89, e:0.93},
+        {id:'ov-s6',   s:0.91, sp:0.95, hp:0.99, e:1.0},
+      ]
+    },
+    {
+      canvasId:'canvas2',
+      sceneId:'scene2',
+      folder:'bro2',
+      frames:240,
+      overlays:[
+        {id:'ov-t0', s:0,    sp:0.05, hp:0.12, e:0.17},
+        {id:'ov-t1', s:0.16, sp:0.22, hp:0.34, e:0.40},
+        {id:'ov-t2', s:0.38, sp:0.44, hp:0.56, e:0.62},
+        {id:'ov-t3', s:0.60, sp:0.66, hp:0.76, e:0.82},
+        {id:'ov-t4', s:0.80, sp:0.86, hp:0.95, e:1.0},
+      ]
+    }
+  ];
+
+  /* Set scene scroll heights */
+  /* scene 1: 88 frames × ~80px each = ~7040 + 1 viewport */
+  /* scene 2: 240 frames × ~40px each = ~9600 + 1 viewport */
+  const SCENE1_H = Math.max(window.innerHeight * 8, 88 * 80);
+  const SCENE2_H = Math.max(window.innerHeight * 10, 240 * 40);
+
+  document.getElementById('scene1').style.height = SCENE1_H + 'px';
+  document.getElementById('scene2').style.height = SCENE2_H + 'px';
+
+  function initScene(cfg){
+    const canvas  = document.getElementById(cfg.canvasId);
+    const ctx     = canvas.getContext('2d',{alpha:false});
+    const section = document.getElementById(cfg.sceneId);
+    const overlayEls = cfg.overlays.map(o=>({...o, el:document.getElementById(o.id)}));
+
+    /* Canvas dimensions – high-res for quality */
+    canvas.width  = 1920;
+    canvas.height = 1080;
+
+    /* Image pool */
+    const images = new Array(cfg.frames);
+    let   loaded  = 0;
+    let   drawn   = -1;
+
+    /* Draw a specific frame index */
+    function draw(idx){
+      if(idx === drawn) return;
+      const img = images[idx];
+      if(img && img.complete && img.naturalWidth){
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        drawn = idx;
+      }
+    }
+
+    /* Prioritised preload: load frame 1 immediately, then rest in order */
+    function loadFrame(i){
+      const img = new Image();
+      img.src = cfg.folder + '/' + 'ezgif-frame-' + pad(i+1, 3) + '.png';
+      img.decoding = 'async';
+      img.onload = ()=>{
+        loaded++;
+        if(i === 0){ draw(0); } /* show first frame ASAP */
+      };
+      images[i] = img;
+    }
+
+    /* Load first frame sync, rest in chunks to avoid overwhelming bandwidth */
+    loadFrame(0);
+    let loadIdx = 1;
+    function chunkLoad(){
+      const end = Math.min(loadIdx + 8, cfg.frames);
+      for(let i=loadIdx; i<end; i++) loadFrame(i);
+      loadIdx = end;
+      if(loadIdx < cfg.frames) requestIdleCallback ? requestIdleCallback(chunkLoad) : setTimeout(chunkLoad,16);
+    }
+    setTimeout(chunkLoad, 50);
+
+    /* Scroll handler */
+    function onScroll(){
+      const rect   = section.getBoundingClientRect();
+      const scrollable = section.offsetHeight - window.innerHeight;
+      const scrolled   = -rect.top;
+
+      if(scrolled < 0 || scrolled > scrollable) return;
+
+      const progress = Math.max(0, Math.min(1, scrolled / scrollable));
+      const frameIdx = Math.min(cfg.frames-1, Math.floor(progress * cfg.frames));
+
+      /* Try to draw; if not loaded yet, draw nearest loaded frame */
+      if(images[frameIdx] && images[frameIdx].complete){
+        draw(frameIdx);
+      } else {
+        /* Walk backwards to find nearest loaded */
+        for(let i = frameIdx-1; i >= 0; i--){
+          if(images[i] && images[i].complete){ draw(i); break; }
+        }
+      }
+
+      /* Update overlays */
+      overlayEls.forEach(({el, s, sp, hp, e})=>{
+        let a = 0;
+        if(progress >= s && progress < sp){
+          a = (progress - s)/(sp - s);
+        } else if(progress >= sp && progress <= hp){
+          a = 1;
+        } else if(progress > hp && progress <= e){
+          a = 1 - (progress - hp)/(e - hp);
+        }
+        a = Math.max(0, Math.min(1, a));
+        el.style.opacity = a;
+        /* Subtle vertical parallax */
+        const yOff = (1-a) * 20;
+        el.style.transform = 'translateY(calc(-50% + ' + yOff + 'px))';
+      });
+    }
+
+    window.addEventListener('scroll', onScroll, {passive:true});
+    onScroll(); /* init */
+  }
+
+  SCENES.forEach(initScene);
+})();
+
+/* ========================================================
+   LOGIN REDIRECT
+   ======================================================== */
+function openModal(type){
+  window.location.href = 'login.html?project=' + encodeURIComponent(type);
+}
+
+function closeModal(){
+  document.getElementById('modalBg').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* ── REAL GOOGLE IDENTITY SERVICES ── */
+
+// ⚠️  PASTE YOUR GOOGLE CLIENT ID BELOW
+// Get it free from: console.cloud.google.com
+// APIs & Services → Credentials → Create OAuth 2.0 Client ID (Web)
+const GOOGLE_CLIENT_ID = '2399992048-9ldlme8qmd1fvdgkvsb5o7bc7ibjlskq.apps.googleusercontent.com';
+
+let _googleUser = null; // stores decoded JWT payload
+
+/* Called by Google after successful sign-in */
+function onGoogleSignIn(response) {
+  // Decode the JWT credential
+  const base64 = response.credential.split('.')[1];
+  const payload = JSON.parse(atob(base64));
+  _googleUser = payload;
+
+  // Populate dashboard with real user info
+  const avatar = document.getElementById('gUserAvatar');
+  if (payload.picture) {
+    avatar.src = payload.picture;
+    avatar.style.display = 'block';
+  }
+  document.getElementById('gUserGreeting').textContent =
+    'Hello, ' + (payload.given_name || payload.name || 'there');
+  document.getElementById('gUserEmail').textContent = payload.email || '';
+
+  // Switch to dashboard
+  document.getElementById('authPanel').style.display = 'none';
+  document.getElementById('dashPanel').classList.add('active');
+}
+
+/* Fallback manual trigger (one-tap alternative) */
+function triggerGoogleSignIn() {
+  if (typeof google !== 'undefined' && google.accounts) {
+    google.accounts.oauth2 && google.accounts.id.prompt();
+  }
+}
+
+/* Initialise GSI once the library has loaded */
+function initGSI() {
+  if (typeof google === 'undefined' || !google.accounts) {
+    // Library not loaded yet — keep retrying
+    setTimeout(initGSI, 300);
+    return;
+  }
+
+  if (GOOGLE_CLIENT_ID === 'YOUR_CLIENT_ID_HERE.apps.googleusercontent.com') {
+    // No real Client ID yet — show the styled fallback button that explains setup
+    const fb = document.getElementById('gFallbackBtn');
+    fb.style.display = 'flex';
+    fb.onclick = () => alert(
+      'To enable real Google Sign-In:\n\n' +
+      '1. Go to console.cloud.google.com\n' +
+      '2. Create a project → APIs & Services → Credentials\n' +
+      '3. Create OAuth 2.0 Client ID (Web application)\n' +
+      '4. Paste the Client ID into index.html (search for GOOGLE_CLIENT_ID)\n\n' +
+      'It is completely free!'
+    );
+    return;
+  }
+
+  // Initialise with real Client ID
+  google.accounts.id.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    callback: onGoogleSignIn,
+    auto_select: false,
+    cancel_on_tap_outside: true,
+  });
+
+  // Render the official Google button inside the container
+  google.accounts.id.renderButton(
+    document.getElementById('gsiButtonContainer'),
+    {
+      theme: 'outline',
+      size: 'large',
+      width: 380,
+      text: 'continue_with',
+      shape: 'rectangular',
+    }
+  );
+
+  // Also trigger One Tap prompt
+  google.accounts.id.prompt();
+}
+
+// Bootstrap GSI once modal is first opened
+let _gsiReady = false;
+const _origOpenModal = window.openModal;
+window.openModal = function(type) {
+  _origOpenModal(type);
+  if (!_gsiReady) { _gsiReady = true; initGSI(); }
+};
+
+function showFile(input){
+  if(input.files && input.files[0]){
+    document.getElementById('fileName').textContent = input.files[0].name;
+  }
+}
+
+/* ======================================================
+   EMAILJS CONFIG
+   ======================================================
+   1. Sign up FREE at https://www.emailjs.com
+   2. Add Gmail service  →  note Service ID
+   3. Create template    →  note Template ID
+   4. Account → Public Key
+
+   Template variables used (paste these in your EmailJS template):
+     {{project_type}}  {{from_name}}  {{from_email}}
+     {{description}}   {{features}}   {{budget}}
+   ====================================================== */
+
+const EJS_PUBLIC_KEY   = 'DVud-2_FGo2R98yIK';   // EmailJS Public Key
+const EJS_SERVICE_ID   = 'service_6ikthni';    // e.g. 'service_xxxxxx'
+const EJS_TEMPLATE_ID  = 'template_o2o7uih';   // e.g. 'template_xxxxxx'
+
+// EmailJS is initialised lazily right before the first send
+let _ejsInited = false;
+function _ejsInit(){
+  if(_ejsInited) return;
+  if(typeof emailjs === 'undefined') return;
+  emailjs.init({ publicKey: EJS_PUBLIC_KEY });
+  _ejsInited = true;
+}
+
+function handleSend(e){
+  e.preventDefault();
+  const btn = document.getElementById('sendBtn');
+
+  // --- lazy init EmailJS ---
+  _ejsInit();
+
+  // --- collect data ---
+  const templateParams = {
+    to_email     : 'algrowthalgrowth18@gmail.com',
+    project_type : _project || 'Not specified',
+    from_name    : _googleUser ? (_googleUser.name  || 'Unknown') : 'Anonymous Visitor',
+    from_email   : _googleUser ? (_googleUser.email || 'No email') : 'Not signed in',
+    description  : (document.getElementById('desc').value    || '').trim(),
+    features     : (document.getElementById('features').value|| '').trim(),
+    budget       : (document.getElementById('budget').value  || 'Not selected'),
+  };
+
+  // --- guard: credentials still placeholders? ---
+  if( !_ejsInited ||
+      EJS_SERVICE_ID  === 'YOUR_SERVICE_ID' ||
+      EJS_TEMPLATE_ID === 'YOUR_TEMPLATE_ID'){
+    alert(
+      'EmailJS credentials missing or CDN not loaded.\n\n' +
+      'Make sure:\n' +
+      '1. You are opening this page from a web server (not file://)\n' +
+      '2. EJS_SERVICE_ID and EJS_TEMPLATE_ID are filled in index.html\n\n' +
+      '-- Data that would be sent --\n' +
+      'Project : ' + templateParams.project_type + '\n' +
+      'Client  : ' + templateParams.from_name + ' <' + templateParams.from_email + '>\n' +
+      'Budget  : ' + templateParams.budget + '\n' +
+      'Desc    : ' + templateParams.description
+    );
+    return;
+  }
+
+  btn.classList.add('sending');
+  btn.textContent = 'Sending…';
+
+  emailjs.send(EJS_SERVICE_ID, EJS_TEMPLATE_ID, templateParams)
+    .then(function(){
+      document.getElementById('projForm').style.display = 'none';
+      document.getElementById('successPanel').classList.add('active');
+      btn.classList.remove('sending');
+      btn.textContent = 'Send Project Proposal';
+      setTimeout(closeModal, 4500);
+    })
+    .catch(function(err){
+      console.error('EmailJS error:', err);
+      btn.classList.remove('sending');
+      btn.textContent = 'Retry Send';
+      alert(
+        'Failed to send. Error: ' + (err.text || JSON.stringify(err)) +
+        '\n\nCheck:\n' +
+        '1. Service ID is correct (Email Services in EmailJS dashboard)\n' +
+        '2. Template ID is correct (Email Templates in EmailJS dashboard)\n' +
+        '3. Gmail account is connected and verified in EmailJS\n' +
+        '4. Page is served over http/https (not file://)'
+      );
+    });
+}
+
+/* Close on backdrop click */
+document.getElementById('modalBg').addEventListener('click', function(e){
+  if(e.target === this) closeModal();
+});
+
+/* Close on Escape */
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+</script>
+</body>
+</html>
